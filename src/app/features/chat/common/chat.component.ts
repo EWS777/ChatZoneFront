@@ -29,6 +29,7 @@ import { InfiniteScrollDirective } from '../../../shared/directive/infinite-scro
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { LocationService } from '../../../shared/location/location.service';
 import { CityOptions } from '../../../shared/location/city-options';
+import { MessageInfo } from '../messages/message-info';
 
 interface HubError {
   message?: string;
@@ -66,7 +67,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   commonErrorDeleteGroupChat: string = ''
   commonErrorGetGroupMembers: string = ''
   titleError: string = ''
-  messages: { idSender: number, message: string, createdAt: Date }[] = [];
+  messages: MessageInfo[] = [];
   currentMessageControl = new FormControl(null, [
     CommonValidator.required,
     CommonValidator.minLength(1),
@@ -96,7 +97,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     partnerUsername: null,
     search: null
   }
-  groupMembers!: GroupMember[]
+  groupMembers: GroupMember[] = []
   isOtherPersonLeft = signal<boolean>(false)
   isShowNewFinder = signal<boolean>(false)
   isDisconnect = signal<'exit' | 'skip' | null>(null)
@@ -104,6 +105,8 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   isPersonBlocked = signal<boolean>(false)
   isGroupMember = signal<boolean>(false)
   isAdminStatusInfo = signal<boolean>(false)
+  isConfirmDeleteGroup = signal<boolean>(false)
+  idMemberToBlock = signal<number | null>(null)
   isDeleteGroupStatus = signal<boolean>(false)
   isNewAdminNotification = signal<boolean>(false)
   isShowQuickMessages = signal<boolean>(false)
@@ -377,6 +380,13 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     })
   }
 
+  closeAdminStatusInfo() {
+    this.isAdminStatusInfo.set(false)
+    this.isConfirmDeleteGroup.set(false)
+    this.commonErrorDeleteGroupChat = ''
+    this.isDisconnect.set(null)
+  }
+
   changeIsDisconnectStatus(type: 'exit' | 'skip' | null) {
     this.isDisconnect.set(type)
   }
@@ -498,6 +508,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     this.blockedGroupMemberService.blockGroupMember(payload).subscribe({
       next: () => {
         this.groupMembers = this.groupMembers.filter(member => member.idPerson !== idPerson)
+        this.idMemberToBlock.set(null)
       },
       error: err => {
         this.commonErrorBlockGroupMember = err.error?.title || 'Unhandled exception. To repair'

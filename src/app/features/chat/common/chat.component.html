@@ -55,6 +55,9 @@
             'mt-[6px]': isMessageGrouped($index),
             'mt-3': !isMessageGrouped($index) && $index !== 0
             }">
+          @if (!chatPersonInfo.isSingleChat && msg.idSender !== chatPersonInfo.idPerson && msg.senderUsername && !isMessageGrouped($index)) {
+            <span class="block text-[10px] opacity-60 mb-0.5">{{ msg.senderUsername }}</span>
+          }
           <span class="break-words">{{ msg.message }}</span>
           <span class="inline-block w-8 h-1">&#8203;</span>
           <span class="absolute bottom-2 right-3 select-none text-[10px] opacity-50 whitespace-nowrap">
@@ -87,7 +90,7 @@
     }
     <div class="flex flex-col h-full max-w-[1000px] w-full relative">
       <label class="border-buttons flex items-center h-full">
-        <input [formControl]="currentMessageControl" class="placeholder:text-[#FFFFFF33] outline-0 text-xs px-5 w-full h-full" placeholder="Type here" type="text">
+        <input [formControl]="currentMessageControl" (keydown.enter)="sendMessage()" class="placeholder:text-[#FFFFFF33] outline-0 text-xs px-5 w-full h-full" placeholder="Type here" type="text">
       </label>
       @if (currentMessageControl.invalid && currentMessageControl.touched) {
         @if (currentMessageControl.hasError('maxLength')) {
@@ -124,7 +127,7 @@
     <div class="border-out px-2 py-4 md:p-5 mx-auto">
       <div class="border-in px-4 pt-10 pb-5 md:px-5 w-[338px] md:w-[390px] text-center">
         <div class="text-2xl lg:text-3xl">
-          Person has blocked!
+          Person has been blocked!
         </div>
         <button class="button-send w-[100px] h-10 mt-6 text-xl md:h-12 md:w-[150px]" (click)="isPersonBlocked.set(false)">Great!</button>
       </div>
@@ -186,13 +189,27 @@
   <div class="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-xs bg-black/10 transition-all duration-300">
     <div class="border-out px-2 py-4 md:p-5 mx-auto">
       <div class="border-in px-4 pt-10 pb-5 md:px-5 w-[338px] md:w-[390px] text-center">
-        <div class="text-xl lg:text-2xl">
-          You are an admin.<br> What action do you prefer?
-        </div>
-        <div class="grid grid-cols-2 gap-4 h-12 text-base w-[300px] shrink-0 md:w-[320px] md:gap-6 md:h-14 mx-auto mt-6">
-          <button class="border-buttons" (click)="deleteGroupChat()">Delete group</button>
-          <button class="button-send" (click)="getGroupMembers()">Set admin</button>
-        </div>
+        @if (!isConfirmDeleteGroup()) {
+          <div class="text-xl lg:text-2xl">
+            You are an admin.<br> What action do you prefer?
+          </div>
+          <div class="grid grid-cols-2 gap-4 h-12 text-base w-[300px] shrink-0 md:w-[320px] md:gap-6 md:h-14 mx-auto mt-6">
+            <button class="border-buttons" (click)="isConfirmDeleteGroup.set(true)">Delete group</button>
+            <button class="button-send" (click)="getGroupMembers()">Set admin</button>
+          </div>
+        } @else {
+          <div class="text-xl lg:text-2xl">
+            Delete the group?<br> All messages will be lost.
+          </div>
+          @if (commonErrorDeleteGroupChat) {
+            <div class="common-backend-error">{{ commonErrorDeleteGroupChat }}</div>
+          }
+          <div class="grid grid-cols-2 gap-4 h-12 text-base w-[300px] shrink-0 md:w-[320px] md:gap-6 md:h-14 mx-auto mt-6">
+            <button class="border-buttons" (click)="deleteGroupChat()">Delete</button>
+            <button class="button-send" (click)="isConfirmDeleteGroup.set(false)">Back</button>
+          </div>
+        }
+        <button class="text-[#B4B4B4] text-sm mt-4 hover:text-[#C9C9C9]" (click)="closeAdminStatusInfo()">Cancel</button>
       </div>
     </div>
   </div>
@@ -344,6 +361,9 @@
           <div class="common-backend-error">{{ commonErrorGetGroupMembers }}</div>
         }
         <div class="grid gap-5 mt-6 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
+          @if (!groupMembers.length && !hasNextPage()) {
+            <div class="text-[#B4B4B4] text-sm">There are no other members in the group yet.</div>
+          }
           @for (members of groupMembers; track members.idPerson) {
             <div class="flex flex-col md:flex-row md:justify-between md:items-center bg-[#21262d] border border-gray-800 md:pl-8 rounded-2xl p-4 gap-2 w-full min-w-0 md:gap-0 lg:bg-transparent lg:border-0 border-profile-desktop">
               <div class="text-base w-full md:w-auto md:flex-1 md:min-w-0 truncate md:text-left" [title]="members.idPerson">
@@ -351,7 +371,14 @@
               </div>
               <div class="flex justify-between items-center md:gap-5">
                 <button class="text-[#B4B4B4] text-sm md:text-base" (click)="setNewAdmin(members.idPerson)">Set admin</button>
-                <button class="bg-[#CA3A43] py-1.5 text-sm px-4 rounded-[8px] shrink-0" (click)="blockFromGroupChat(members.idPerson)">Block user</button>
+                @if (idMemberToBlock() !== members.idPerson) {
+                  <button class="bg-[#CA3A43] py-1.5 text-sm px-4 rounded-[8px] shrink-0" (click)="idMemberToBlock.set(members.idPerson)">Block user</button>
+                } @else {
+                  <span class="flex items-center gap-2 shrink-0">
+                    <button class="bg-[#CA3A43] py-1.5 text-sm px-4 rounded-[8px]" (click)="blockFromGroupChat(members.idPerson)">Confirm</button>
+                    <button class="text-[#B4B4B4] text-sm" (click)="idMemberToBlock.set(null)">Cancel</button>
+                  </span>
+                }
               </div>
             </div>
           }

@@ -37,7 +37,7 @@
                     <span class="group-chat-params"> {{ groups.language.name }} </span>
                   }
 
-                  @if (groups.age !== null) {
+                  @if (groups.age != null && AgeList[groups.age]) {
                     <span class="group-chat-params"> {{ AgeList[groups.age] }} </span>
                   }
 
@@ -63,7 +63,7 @@
                       <circle cx="11" cy="11" r="4" fill="#52BD91"/>
                     </svg>
                     <div class="text-[#5AD5A1] text-xs my-auto text-nowrap">
-                      {{ groups.personCount || 0 }} online
+                      {{ groups.personCount || 0 }} {{ groups.personCount === 1 ? 'member' : 'members' }}
                     </div>
                   </div>
                 </div>

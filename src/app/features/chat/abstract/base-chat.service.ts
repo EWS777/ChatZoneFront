@@ -4,6 +4,7 @@ import * as signalR from '@microsoft/signalr';
 import { HubConnection, HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
 import { Observable, Subject } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { MessageInfo } from '../messages/message-info';
 
 @Injectable({
   providedIn: 'root'
@@ -13,7 +14,7 @@ export abstract class BaseChatService {
   private static sharedConnectionPromise: Promise<void> | null = null
   private static sharedConnectionId = ''
   private static handlersRegistered = false
-  private static readonly messageSubject = new Subject<{ idSender: number, message: string, createdAt: Date }>();
+  private static readonly messageSubject = new Subject<MessageInfo>();
 
   protected router = inject(Router)
   protected ngZone = inject(NgZone)
@@ -54,9 +55,9 @@ export abstract class BaseChatService {
       })
     });
 
-    this.hubConnection.on('Receive', (idSender: number, message: string, createdAt: Date) => {
+    this.hubConnection.on('Receive', (idSender: number, message: string, createdAt: Date, senderUsername: string | null) => {
       this.ngZone.run(() => {
-        BaseChatService.messageSubject.next({ idSender: idSender, message: message, createdAt: createdAt });
+        BaseChatService.messageSubject.next({ idSender, message, createdAt, senderUsername });
       });
     })
   }
@@ -90,7 +91,7 @@ export abstract class BaseChatService {
     await this.hubConnection.invoke('SendMessage', idGroup, message, isSingleChat)
   }
 
-  receiveMessage(): Observable<{ idSender: number, message: string, createdAt: Date }> {
+  receiveMessage(): Observable<MessageInfo> {
     return BaseChatService.messageSubject.asObservable();
   }
 }

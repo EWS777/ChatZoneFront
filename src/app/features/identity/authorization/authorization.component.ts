@@ -23,7 +23,9 @@ export class AuthorizationComponent {
   isLogin = signal<boolean>(true)
   isConfirmEmailPage = signal<boolean>(false)
   isLoading = signal<boolean>(false)
-  hidePassword = signal<boolean>(true)
+  hideLoginPassword = signal<boolean>(true)
+  hideSignupPassword = signal<boolean>(true)
+  hideSignupConfirm = signal<boolean>(true)
   commonError: string = ''
   commonErrorLogin: string = ''
 
