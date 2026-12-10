@@ -26,7 +26,7 @@ export class ChatService {
   }
 
   getChatPersonInfo() {
-    return this.http.get<ChatPersonInfo>(`${this.url}`, {
+    return this.http.get<ChatPersonInfo>(`${this.url}/person-info`, {
       withCredentials: true
     })
   }
