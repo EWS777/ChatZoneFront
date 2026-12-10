@@ -310,28 +310,38 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       })
     } catch (err: unknown) {
-      const hubError = err as HubError
-      if (hubError && typeof hubError.message == 'string') {
-        const prefix = "HubException: "
-        const index = hubError.message.indexOf(prefix)
-
-        if (index !== -1) {
-          this.commonError = hubError.message.substring(index + prefix.length)
-        } else {
-          this.commonError = hubError.message.replace('Error: ', '')
-        }
-      } else {
-        this.commonError = 'Unhandled exception. To repair'
-      }
+      this.commonError = this.getHubErrorMessage(err)
     }
   }
 
   async sendQuickMessage(message: string) {
-    await this.baseChatService.sendMessage(this.chatPersonInfo.idGroup!, message, this.chatPersonInfo.isSingleChat!)
-    this.chatPersonInfo.isSentMessage = true
+    this.commonError = ''
+    try {
+      await this.baseChatService.sendMessage(this.chatPersonInfo.idGroup!, message, this.chatPersonInfo.isSingleChat!)
+      this.chatPersonInfo.isSentMessage = true
+    } catch (err: unknown) {
+      this.commonError = this.getHubErrorMessage(err)
+    }
+  }
+
+  private getHubErrorMessage(err: unknown): string {
+    const hubError = err as HubError
+    if (hubError && typeof hubError.message == 'string') {
+      const prefix = "HubException: "
+      const index = hubError.message.indexOf(prefix)
+      return index !== -1 ? hubError.message.substring(index + prefix.length) : hubError.message.replace('Error: ', '')
+    }
+    return 'Unhandled exception. To repair'
   }
 
   async exitChat(isExit: boolean) {
+    // The chat is already finished on the server (partner left or was blocked): nothing to finish.
+    if (this.chatPersonInfo.isSingleChat && this.isOtherPersonLeft()) {
+      this.isDisconnect.set(null)
+      if (isExit) this.router.navigate([''])
+      else this.findNewPerson()
+      return
+    }
     if (this.chatPersonInfo.isSingleChat) {
       this.chatService.finishSingleChat(this.chatPersonInfo.idGroup!).subscribe({
         next: () => {

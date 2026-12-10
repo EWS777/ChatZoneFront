@@ -93,6 +93,8 @@
         @if (currentMessageControl.hasError('maxLength')) {
           <small class="absolute top-[-70%] error-input-text">Max length is {{ currentMessageControl.errors?.['maxLength'].requiredLength }}</small>
         }
+      } @else if (commonError) {
+        <small class="absolute top-[-70%] error-input-text">{{ commonError }}</small>
       }
     </div>
     <button (click)="sendMessage()" class="button-send text-xs py-3 px-5 md:py-2.5 md:px-9 md:text-sm lg:text-base">
