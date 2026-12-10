@@ -46,7 +46,10 @@ export class ResetPasswordComponent {
         this.isLoading.set(false)
         this.isSend.set(true);
       },
-      error: (err) => handleBackendErrors(err, this.resetPasswordForm, this)
+      error: (err) => {
+        this.isLoading.set(false)
+        handleBackendErrors(err, this.resetPasswordForm, this)
+      }
     });
 
   }
