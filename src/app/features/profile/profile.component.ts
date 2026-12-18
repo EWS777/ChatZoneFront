@@ -23,7 +23,7 @@ export class ProfileComponent implements OnInit {
   profileService = inject(ProfileService)
   router = inject(Router)
   isMenuOpen = signal<boolean>(false)
-  profile!: Profile;
+  profile: Profile | null = null;
   oldUsername!: string;
   commonError: string = ''
   updateProfileForm = new FormGroup({
@@ -50,6 +50,7 @@ export class ProfileComponent implements OnInit {
 
   onClickUpdate() {
     this.commonError = ''
+    if (!this.profile) return
     if (this.updateProfileForm.invalid) {
       this.updateProfileForm.markAllAsTouched()
       return

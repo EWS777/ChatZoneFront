@@ -38,7 +38,7 @@
     <div class="fixed inset-0 z-40 transition-all duration-300 ease-in-out md:bg-transparent md:backdrop-blur-none md:pointer-events-none" [ngClass]="isShowQuickMessages() ? 'opacity-100 bg-[#1111114D] backdrop-blur-xs pointer-events-auto' : 'opacity-0 bg-transparent backdrop-blur-none pointer-events-none md:opacity-100'">
       <div class="absolute w-max flex flex-wrap justify-center flex-col md:flex-row gap-6 md:gap-11 left-1/2 bottom-[25%] md:bottom-[12%] rounded-[10px] px-10 py-20 md:p-0 transition-all duration-300 ease-in-out md:pointer-events-auto md:translate-y-0 md:scale-100" [ngClass]="isShowQuickMessages() ? '-translate-x-1/2 translate-y-0 scale-100' : '-translate-x-1/2 translate-y-8 scale-95'">
         @for (quickMessage of quickMessageList; track quickMessage.idQuickMessage) {
-          <button class="quick-message-border text-center text-[10px] px-3 py-2 h-20 w-[180px] break-words lg:text-sm lg:w-[200px]" (click)="sendQuickMessage(quickMessage.message)">
+          <button class="quick-message-border text-center text-[10px] px-3 py-2 h-20 w-[180px] break-words whitespace-pre-line lg:text-sm lg:w-[200px]" (click)="sendQuickMessage(quickMessage.message)">
             {{ quickMessage.message }}
           </button>
         }
@@ -58,7 +58,7 @@
           @if (!chatPersonInfo.isSingleChat && msg.idSender !== chatPersonInfo.idPerson && msg.senderUsername && !isMessageGrouped($index)) {
             <span class="block text-[10px] opacity-60 mb-0.5">{{ msg.senderUsername }}</span>
           }
-          <span class="break-words">{{ msg.message }}</span>
+          <span class="break-words whitespace-pre-wrap">{{ msg.message }}</span>
           <span class="inline-block w-8 h-1">&#8203;</span>
           <span class="absolute bottom-2 right-3 select-none text-[10px] opacity-50 whitespace-nowrap">
             {{ msg.createdAt | date:'HH:mm' }}
@@ -74,7 +74,7 @@
     </ul>
   </div>
 
-  <div class="flex justify-center items-center px-2 min-[500px]:px-6 md:px-10 lg:px-12 gap-3 md:gap-5 h-10 mt-auto mb-10">
+  <div class="flex justify-center items-end px-2 min-[500px]:px-6 md:px-10 lg:px-12 gap-3 md:gap-5 min-h-10 mt-auto mb-10">
     @if (chatPersonInfo.isSingleChat) {
       @if (isDisconnect() === null) {
         <button (click)="changeIsDisconnectStatus('skip')" class="border-buttons text-xs py-3 px-5 md:py-2.5 md:px-9 md:text-sm lg:text-base">
@@ -89,15 +89,15 @@
       }
     }
     <div class="flex flex-col h-full max-w-[1000px] w-full relative">
-      <label class="border-buttons flex items-center h-full">
-        <input [formControl]="currentMessageControl" (keydown.enter)="sendMessage()" class="placeholder:text-[#FFFFFF33] outline-0 text-xs px-5 w-full h-full" placeholder="Type here" type="text">
+      <label class="border-buttons flex items-center min-h-10">
+        <textarea [formControl]="currentMessageControl" (keydown.enter)="$event.preventDefault(); sendMessage()" rows="1" class="placeholder:text-[#FFFFFF33] outline-0 text-xs leading-4 py-3 px-5 w-full resize-none bg-transparent [field-sizing:content] max-h-32 overflow-y-auto no-scrollbar" placeholder="Type here"></textarea>
       </label>
       @if (currentMessageControl.invalid && currentMessageControl.touched) {
         @if (currentMessageControl.hasError('maxLength')) {
-          <small class="absolute top-[-70%] error-input-text">Max length is {{ currentMessageControl.errors?.['maxLength'].requiredLength }}</small>
+          <small class="absolute bottom-full mb-1 error-input-text">Max length is {{ currentMessageControl.errors?.['maxLength'].requiredLength }}</small>
         }
       } @else if (commonError) {
-        <small class="absolute top-[-70%] error-input-text">{{ commonError }}</small>
+        <small class="absolute bottom-full mb-1 error-input-text">{{ commonError }}</small>
       }
     </div>
     <button (click)="sendMessage()" class="button-send text-xs py-3 px-5 md:py-2.5 md:px-9 md:text-sm lg:text-base">
