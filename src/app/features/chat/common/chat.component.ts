@@ -31,9 +31,7 @@ import { LocationService } from '../../../shared/location/location.service';
 import { CityOptions } from '../../../shared/location/city-options';
 import { MessageInfo } from '../messages/message-info';
 
-interface HubError {
-  message?: string;
-}
+import { getHubErrorMessage } from '../../../shared/utils/hub-error';
 
 @Component({
   selector: 'app-chat',
@@ -313,7 +311,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       })
     } catch (err: unknown) {
-      this.commonError = this.getHubErrorMessage(err)
+      this.commonError = getHubErrorMessage(err)
     }
   }
 
@@ -323,18 +321,8 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
       await this.baseChatService.sendMessage(this.chatPersonInfo.idGroup!, message, this.chatPersonInfo.isSingleChat!)
       this.chatPersonInfo.isSentMessage = true
     } catch (err: unknown) {
-      this.commonError = this.getHubErrorMessage(err)
+      this.commonError = getHubErrorMessage(err)
     }
-  }
-
-  private getHubErrorMessage(err: unknown): string {
-    const hubError = err as HubError
-    if (hubError && typeof hubError.message == 'string') {
-      const prefix = "HubException: "
-      const index = hubError.message.indexOf(prefix)
-      return index !== -1 ? hubError.message.substring(index + prefix.length) : hubError.message.replace('Error: ', '')
-    }
-    return 'Unhandled exception. To repair'
   }
 
   async exitChat(isExit: boolean) {
@@ -396,8 +384,9 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     this.filter.connectionId = this.baseChatService.connectionId
     this.filter.isSearchAgain = true
     this.singleChatService.startSearchSingleChat(this.filter)
-      .catch(() => {
+      .catch((err: unknown) => {
         this.isShowNewFinder.set(false)
+        this.commonError = getHubErrorMessage(err)
       });
   }
 

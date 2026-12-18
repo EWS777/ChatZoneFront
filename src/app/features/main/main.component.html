@@ -241,6 +241,22 @@
     </div>
   }
 
+  @if (searchError()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-xs bg-black/10 transition-all duration-300">
+      <div class="border-out px-2 py-4 md:p-5 mx-auto">
+        <div class="border-in px-4 pt-10 pb-5 md:px-5 w-[338px] md:w-[390px] text-center">
+          <div class="text-xl md:text-2xl lg:text-3xl mt-5 md:mt-10">
+            Search failed
+          </div>
+          <div class="common-backend-error mt-2.5 md:mt-6 mb-11 md:mb-14">{{ searchError() }}</div>
+          <button (click)="searchError.set('')" type="button" class="login-button blue-background-button">
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
   @if (isAnyActiveChat()) {
     <div class="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-xs bg-black/10 transition-all duration-300">
       <div class="border-out px-2 py-4 md:p-5 mx-auto">

@@ -16,6 +16,7 @@ import { HttpXsrfTokenExtractor } from '@angular/common/http';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LocationService } from '../../shared/location/location.service';
 import { CityOptions } from '../../shared/location/city-options';
+import { getHubErrorMessage } from '../../shared/utils/hub-error';
 
 @Component({
   selector: 'app-main',
@@ -41,6 +42,7 @@ export class MainComponent implements OnInit, OnDestroy {
   username: string | null = null;
   isFilterActivated = signal<boolean>(false)
   isFindPerson = signal<boolean>(false)
+  searchError = signal<string>('')
   isAnyActiveChat = signal<boolean>(false)
   isMenuOpen = signal<boolean>(false)
   findSingleChatForm = new FormGroup({
@@ -154,6 +156,7 @@ export class MainComponent implements OnInit, OnDestroy {
   }
 
   startFindPerson() {
+    this.searchError.set('')
     this.isFilterActivated.set(false)
 
     const form = this.findSingleChatForm.getRawValue()
@@ -175,8 +178,9 @@ export class MainComponent implements OnInit, OnDestroy {
       .then(() => {
         this.isStartFindPerson.set(true);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         this.isFindPerson.set(false);
+        this.searchError.set(getHubErrorMessage(err));
       });
   }
 
