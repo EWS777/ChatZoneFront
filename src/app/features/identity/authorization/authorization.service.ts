@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
+import { BehaviorSubject, catchError, defer, firstValueFrom, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { BaseChatService } from '../../chat/abstract/base-chat.service';
@@ -62,12 +62,15 @@ export class AuthorizationService {
   }
 
   refreshToken() {
-    return this.http.post(`${this.baseApiUrl}authentication/refresh`, {}, { withCredentials: true }).pipe(
+    const refresh$ = this.http.post(`${this.baseApiUrl}authentication/refresh`, {}, { withCredentials: true }).pipe(
       switchMap(() => {
         return this.http.get(`${this.baseApiUrl}authentication/csrf`, {
           withCredentials: true
         })
-      }),
+      })
+    )
+
+    return this.oneTabAtATime(refresh$).pipe(
       tap(() => this.authState.next(true)),
       map(() => true),
       catchError((err) => {
@@ -77,6 +80,11 @@ export class AuthorizationService {
         return throwError(() => err);
       })
     )
+  }
+
+  private oneTabAtATime<T>(request$: Observable<T>): Observable<unknown> {
+    if (!navigator.locks) return request$
+    return defer(() => navigator.locks.request('auth-refresh', () => firstValueFrom(request$)))
   }
 
   logout() {
