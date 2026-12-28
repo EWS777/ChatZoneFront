@@ -13,6 +13,8 @@ export abstract class BaseChatService {
   private static sharedConnection: HubConnection | null = null
   private static sharedConnectionPromise: Promise<void> | null = null
   private static sharedConnectionId = ''
+  private static stopPromise: Promise<void> = Promise.resolve()
+  private static isStopping = false
   private static handlersRegistered = false
   private static readonly messageSubject = new Subject<MessageInfo>();
 
@@ -42,7 +44,8 @@ export abstract class BaseChatService {
     BaseChatService.handlersRegistered = true
 
     this.hubConnection.onclose(() => {
-      BaseChatService.sharedConnectionPromise = null
+      // disconnect() has already reset it, and a new start may be waiting for the stop to finish
+      if (!BaseChatService.isStopping) BaseChatService.sharedConnectionPromise = null
     })
 
     this.hubConnection.on("ChatCreated", () => {
@@ -62,6 +65,17 @@ export abstract class BaseChatService {
     })
   }
 
+  static disconnect(): Promise<void> {
+    BaseChatService.sharedConnectionPromise = null
+    BaseChatService.sharedConnectionId = ''
+    if (!BaseChatService.sharedConnection) return Promise.resolve()
+
+    BaseChatService.isStopping = true
+    BaseChatService.stopPromise = BaseChatService.sharedConnection.stop()
+      .finally(() => BaseChatService.isStopping = false)
+    return BaseChatService.stopPromise
+  }
+
   async startConnect() {
     await this.ensureConnection()
   }
@@ -74,16 +88,18 @@ export abstract class BaseChatService {
       return BaseChatService.sharedConnectionPromise
     }
 
-    BaseChatService.sharedConnectionPromise = this.hubConnection.start()
+    const connecting: Promise<void> = BaseChatService.stopPromise
+      .then(() => this.hubConnection.start())
       .then(async () => {
         this.connectionId = await this.hubConnection.invoke('GetConnectionId')
       })
       .catch(error => {
-        BaseChatService.sharedConnectionPromise = null
+        if (BaseChatService.sharedConnectionPromise === connecting) BaseChatService.sharedConnectionPromise = null
         throw error
       })
+    BaseChatService.sharedConnectionPromise = connecting
 
-    return BaseChatService.sharedConnectionPromise
+    return connecting
   }
 
   async sendMessage(idGroup: number, message: string, isSingleChat: boolean) {

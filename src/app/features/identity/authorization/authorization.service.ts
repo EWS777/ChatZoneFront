@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from '../../../../environments/environment';
+import { BaseChatService } from '../../chat/abstract/base-chat.service';
 
 @Injectable({
   providedIn: 'root'
@@ -34,6 +35,7 @@ export class AuthorizationService {
   }
 
   resetAuthState() {
+    void BaseChatService.disconnect()
     this.authState.next(false)
   }
 
@@ -46,7 +48,10 @@ export class AuthorizationService {
           withCredentials: true
         })
       }),
-      tap(() => this.authState.next(true))
+      tap(() => {
+        void BaseChatService.disconnect()
+        this.authState.next(true)
+      })
     )
   }
 
@@ -66,7 +71,7 @@ export class AuthorizationService {
       tap(() => this.authState.next(true)),
       map(() => true),
       catchError((err) => {
-        this.authState.next(false)
+        this.resetAuthState()
         // The session is already invalid, so POST logout would just answer 401: only redirect.
         this.router.navigate(['/login']).then()
         return throwError(() => err);
@@ -77,10 +82,10 @@ export class AuthorizationService {
   logout() {
     return this.http.post(`${this.baseApiUrl}authentication/logout`, {}, { withCredentials: true })
       .pipe(
-        tap(() => this.authState.next(false)),
+        tap(() => this.resetAuthState()),
         map(() => true),
         catchError(() => {
-          this.authState.next(false);
+          this.resetAuthState();
           return of(false);
         })
       );
