@@ -29,7 +29,7 @@ describe('AuthorizationComponent (Login and Registration Forms)', () => {
     component = fixture.componentInstance;
 
     router = TestBed.inject(Router);
-    spyOn(router, 'navigate');
+    spyOn(router, 'navigate').and.resolveTo(true);
 
     fixture.detectChanges();
   });

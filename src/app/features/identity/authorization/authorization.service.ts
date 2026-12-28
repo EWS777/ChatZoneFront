@@ -67,7 +67,8 @@ export class AuthorizationService {
       map(() => true),
       catchError((err) => {
         this.authState.next(false)
-        this.logoutUser()
+        // The session is already invalid, so POST logout would just answer 401: only redirect.
+        this.router.navigate(['/login']).then()
         return throwError(() => err);
       })
     )

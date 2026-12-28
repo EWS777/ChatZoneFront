@@ -12,6 +12,7 @@ describe('guardGuard', () => {
   beforeEach(() => {
     mockAuthService = jasmine.createSpyObj('AuthorizationService', ['isAuthenticated', 'checkAuth'])
     mockRouter = jasmine.createSpyObj('Router', ['navigate'])
+    mockRouter.navigate.and.resolveTo(true)
 
     TestBed.configureTestingModule({
       providers: [

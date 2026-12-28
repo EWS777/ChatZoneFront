@@ -52,14 +52,14 @@ describe('authInterceptor', () => {
     req2.flush({ data: 'retry success' });
   });
 
-  it('should NOT call refreshToken if the url ends with /refresh (prevents infinite loop)', () => {
-    http.post('/api/refresh', {}).subscribe({
+  it('should NOT call refreshToken for authentication/refresh (prevents infinite loop)', () => {
+    http.post('/api/authentication/refresh', {}).subscribe({
       error: (err) => {
         expect(err.status).toBe(401);
       }
     });
 
-    const req = httpTestingController.expectOne('/api/refresh');
+    const req = httpTestingController.expectOne('/api/authentication/refresh');
     req.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
 
     expect(mockAuthService.refreshToken).not.toHaveBeenCalled();
